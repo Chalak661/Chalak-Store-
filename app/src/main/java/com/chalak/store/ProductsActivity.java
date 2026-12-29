@@ -11,6 +11,10 @@ import android.widget.TextView;
 import android.widget.ScrollView;
 import android.widget.Toast;
 import android.view.View;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class ProductsActivity extends Activity {
 
@@ -29,9 +33,8 @@ public class ProductsActivity extends Activity {
         "Tablet"
     };
 
-    String[] prices = {
-        "$250", "$650", "$45", "$80",
-        "$55", "$320", "$400", "$210"
+    double[] prices = {
+        250, 650, 45, 80, 55, 320, 400, 210
     };
 
     @Override
@@ -70,7 +73,7 @@ public class ProductsActivity extends Activity {
         setContentView(scroll);
     }
 
-    private void addProduct(String name, String price) {
+    private void addProduct(String name, double price) {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -84,7 +87,7 @@ public class ProductsActivity extends Activity {
         productName.setTypeface(null, Typeface.BOLD);
 
         TextView productPrice = new TextView(this);
-        productPrice.setText("Price: " + price);
+        productPrice.setText("Price: $" + price);
         productPrice.setTextSize(17);
         productPrice.setTextColor(gold);
         productPrice.setPadding(0, 10, 0, 12);
@@ -101,11 +104,7 @@ public class ProductsActivity extends Activity {
         addButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Toast.makeText(
-                    ProductsActivity.this,
-                    name + " selected",
-                    Toast.LENGTH_SHORT
-                ).show();
+                addToCart(name, price);
             }
         });
 
@@ -118,5 +117,55 @@ public class ProductsActivity extends Activity {
         params.setMargins(0, 8, 0, 8);
 
         main.addView(card, params);
+    }
+
+    private void addToCart(String name, double price) {
+
+        try {
+            SharedPreferences prefs =
+                getSharedPreferences("ChalakCart", MODE_PRIVATE);
+
+            JSONArray cart = new JSONArray(
+                prefs.getString("items", "[]")
+            );
+
+            boolean found = false;
+
+            for (int i = 0; i < cart.length(); i++) {
+                JSONObject item = cart.getJSONObject(i);
+
+                if (item.getString("name").equals(name)) {
+                    int quantity = item.getInt("quantity");
+                    item.put("quantity", quantity + 1);
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                JSONObject newItem = new JSONObject();
+                newItem.put("name", name);
+                newItem.put("price", price);
+                newItem.put("quantity", 1);
+                cart.put(newItem);
+            }
+
+            prefs.edit()
+                .putString("items", cart.toString())
+                .apply();
+
+            Toast.makeText(
+                this,
+                name + " added to cart!",
+                Toast.LENGTH_SHORT
+            ).show();
+
+        } catch (Exception e) {
+            Toast.makeText(
+                this,
+                "Could not add product",
+                Toast.LENGTH_SHORT
+            ).show();
+        }
     }
 }

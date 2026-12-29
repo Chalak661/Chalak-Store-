@@ -12,32 +12,74 @@ import android.widget.*;
 
 public class MainActivity extends Activity {
 
-    int black = Color.rgb(13, 13, 16);
-    int gold = Color.rgb(230, 180, 65);
+    int black = Color.rgb(13, 14, 18);
+    int card = Color.rgb(29, 30, 37);
+    int gold = Color.rgb(225, 180, 75);
     int white = Color.WHITE;
-
     LinearLayout main;
 
-    GradientDrawable bg(int color, int radius) {
+    GradientDrawable shape(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(radius);
         return d;
     }
 
-    TextView text(String value, int size, int color) {
+    TextView makeText(String value, int size, int color) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setGravity(Gravity.CENTER_VERTICAL);
         t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return t;
     }
 
-    void space(int height) {
+    void gap(int height) {
         View v = new View(this);
         main.addView(v, new LinearLayout.LayoutParams(1, height));
+    }
+
+    void addMenu(String icon, String name, String description) {
+
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.HORIZONTAL);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(18, 15, 18, 15);
+        item.setBackground(shape(card, 22));
+
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(-1, 95);
+        params.bottomMargin = 13;
+
+        main.addView(item, params);
+
+        TextView symbol = makeText(icon, 35, gold);
+        symbol.setGravity(Gravity.CENTER);
+        item.addView(symbol, new LinearLayout.LayoutParams(65, 65));
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setGravity(Gravity.CENTER_VERTICAL);
+        info.setPadding(12, 0, 0, 0);
+
+        item.addView(info, new LinearLayout.LayoutParams(
+            0, -1, 1
+        ));
+
+        TextView title = makeText(name, 19, white);
+        info.addView(title);
+
+        TextView desc = makeText(description, 12,
+            Color.LTGRAY);
+        info.addView(desc);
+
+        TextView arrow = makeText("‹", 32, gold);
+        item.addView(arrow);
+
+        item.setOnClickListener(v ->
+            Toast.makeText(this, name,
+                Toast.LENGTH_SHORT).show()
+        );
     }
 
     @Override
@@ -52,94 +94,97 @@ public class MainActivity extends Activity {
 
         main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
-        main.setPadding(22, 25, 22, 25);
+        main.setPadding(20, 25, 20, 25);
 
         scroll.addView(main);
         setContentView(scroll);
 
-        TextView logo = text("CHALAK STORE", 29, gold);
+        TextView logo = makeText("CHALAK STORE", 28, gold);
         logo.setGravity(Gravity.CENTER);
         main.addView(logo);
 
-        TextView subtitle = text("Your Digital World", 15, white);
+        TextView subtitle = makeText(
+            "سیستەمی بەڕێوەبردنی کۆگا و فرۆشگا",
+            15, white);
         subtitle.setGravity(Gravity.CENTER);
         main.addView(subtitle);
 
-        space(30);
+        gap(30);
 
-        TextView welcome = text("بەخێربێیت بۆ چالاک ستۆر", 23, white);
+        TextView welcome = makeText(
+            "بەخێربێیت 👋", 24, white);
         main.addView(welcome);
 
-        space(20);
+        gap(20);
 
-        EditText search = new EditText(this);
-        search.setSingleLine(true);
-        search.setHint("گەڕان بەدوای ئەپ...");
-        search.setTextColor(white);
-        search.setHintTextColor(Color.LTGRAY);
-        search.setTextSize(17);
-        search.setPadding(20, 12, 20, 12);
-        search.setBackground(bg(Color.rgb(35,35,40), 25));
+        TextView dashboard = makeText(
+            "پوختەی کارەکان", 21, gold);
+        main.addView(dashboard);
 
-        main.addView(search, new LinearLayout.LayoutParams(
-            -1, 58
-        ));
+        gap(14);
 
-        space(28);
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        main.addView(stats);
 
-        TextView title = text("✦  ئەپەکان", 24, gold);
-        main.addView(title);
+        addStat(stats, "📦", "کاڵاکان", "0");
+        addStat(stats, "💰", "فرۆشتن", "0");
 
-        space(15);
+        gap(25);
 
-        addApp("📱", "ئەپی نوێ", "بەم زووانە زیاد دەکرێت");
-        addApp("🚗", "Kurd Auto AI", "یارمەتی و زانیاری ئۆتۆمبێل");
-        addApp("🎮", "یارییەکان", "یارییە نوێکان");
+        TextView menu = makeText(
+            "بەشە سەرەکییەکان", 22, gold);
+        main.addView(menu);
 
-        space(30);
+        gap(15);
 
-        TextView footer = text("CHALAK STORE © 2026", 14, gold);
+        addMenu("📦", "کۆگا و کاڵاکان",
+            "زیادکردن و بەڕێوەبردنی کاڵا");
+
+        addMenu("🛒", "فرۆشتن",
+            "تۆمارکردنی فرۆشتنی کاڵاکان");
+
+        addMenu("📥", "کڕین",
+            "تۆمارکردنی کڕینی کاڵا");
+
+        addMenu("👥", "کڕیارەکان",
+            "بەڕێوەبردنی زانیاری کڕیار");
+
+        addMenu("🏢", "دابینکەرەکان",
+            "بەڕێوەبردنی دابینکەر");
+
+        addMenu("💵", "حسابات",
+            "قەرز و پارەدان و وەرگرتن");
+
+        addMenu("📊", "ڕاپۆرتەکان",
+            "پوختەی فرۆشتن و قازانج");
+
+        gap(20);
+
+        TextView footer = makeText(
+            "CHALAK STORE © 2026", 13, gold);
         footer.setGravity(Gravity.CENTER);
         main.addView(footer);
     }
 
-    void addApp(String icon, String name, String description) {
+    void addStat(LinearLayout parent,
+                 String icon, String title, String value) {
 
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(17, 18, 17, 18);
-        card.setBackground(bg(Color.rgb(29,29,34), 22));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(15, 15, 15, 15);
+        box.setBackground(shape(card, 20));
 
-        LinearLayout.LayoutParams cp =
-            new LinearLayout.LayoutParams(-1, -2);
-        cp.bottomMargin = 15;
-        main.addView(card, cp);
+        LinearLayout.LayoutParams p =
+            new LinearLayout.LayoutParams(0, 110, 1);
+        p.setMargins(5, 0, 5, 0);
 
-        TextView appIcon = text(icon, 38, gold);
-        appIcon.setGravity(Gravity.CENTER);
-        card.addView(appIcon, new LinearLayout.LayoutParams(65, 65));
+        parent.addView(box, p);
 
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(12, 0, 0, 0);
+        TextView a = makeText(icon + " " + title, 15, white);
+        box.addView(a);
 
-        card.addView(info, new LinearLayout.LayoutParams(
-            0, -2, 1
-        ));
-
-        TextView appName = text(name, 20, white);
-        info.addView(appName);
-
-        TextView desc = text(description, 13, Color.LTGRAY);
-        info.addView(desc);
-
-        TextView button = text("زیاتر", 16, black);
-        button.setGravity(Gravity.CENTER);
-        button.setBackground(bg(gold, 18));
-
-        card.addView(button, new LinearLayout.LayoutParams(
-            75, 45
-        ));
+        TextView b = makeText(value, 26, gold);
+        box.addView(b);
     }
 }

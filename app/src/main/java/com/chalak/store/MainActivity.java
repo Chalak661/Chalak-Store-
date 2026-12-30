@@ -1,3 +1,4 @@
+
 package com.chalak.store;
 
 import android.app.Activity;
@@ -7,7 +8,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.*;
 
 import org.json.JSONArray;
@@ -76,32 +76,15 @@ public class MainActivity extends Activity {
 
         addSectionTitle("بەشەکانی سیستەم");
 
-        addMenu("🛒", "فرۆشتن", "تۆمارکردنی فرۆشتنی کاڵا",
-                SalesActivity.class);
-
-        addMenu("📦", "کڕین", "زیادکردنی کاڵا بۆ کۆگا",
-                PurchaseActivity.class);
-
-        addMenu("👥", "کڕیارەکان", "زیادکردن و بەڕێوەبردنی کڕیار",
-                CustomersActivity.class);
-
-        addMenu("⭐", "دڵخوازەکان", "بەشی کاڵا دڵخوازەکان",
-                Favorites.class);
-
-        addMenu("🏢", "دابینکەرەکان", "بەڕێوەبردنی دابینکەر",
-                SuppliersActivity.class);
-
-        addMenu("💰", "قەرز و پارەدان", "بەڕێوەبردنی قەرز و پارەدان",
-                AccountsActivity.class);
-
-        addMenu("📊", "ڕاپۆرتەکان", "بینینی ڕاپۆرتی کاروبار",
-                ReportsActivity.class);
-
-        addMenu("💸", "خەرجییەکان", "تۆمارکردنی خەرجییەکان",
-                ExpensesActivity.class);
-
-        addMenu("⚙️", "ڕێکخستن", "ڕێکخستنی سیستەم",
-                SettingsActivity.class);
+        addMenu("🛒", "فرۆشتن", "تۆمارکردنی فرۆشتنی کاڵا", SalesActivity.class);
+        addMenu("📦", "کڕین", "زیادکردنی کاڵا بۆ کۆگا", PurchaseActivity.class);
+        addMenu("👥", "کڕیارەکان", "بەڕێوەبردنی کڕیار", CustomersActivity.class);
+        addMenu("⭐", "دڵخوازەکان", "بەشی کاڵا دڵخوازەکان", Favorites.class);
+        addMenu("🏢", "دابینکەرەکان", "بەڕێوەبردنی دابینکەر", SuppliersActivity.class);
+        addMenu("💰", "قەرز و پارەدان", "بەڕێوەبردنی قەرز و پارەدان", AccountsActivity.class);
+        addMenu("📊", "ڕاپۆرتەکان", "بینینی ڕاپۆرتی کاروبار", ReportsActivity.class);
+        addMenu("💸", "خەرجییەکان", "تۆمارکردنی خەرجییەکان", ExpensesActivity.class);
+        addMenu("⚙️", "ڕێکخستن", "ڕێکخستنی سیستەم", Settings.class);
 
         TextView footer = new TextView(this);
         footer.setText("CHALAK STORE  •  IQD");
@@ -114,19 +97,13 @@ public class MainActivity extends Activity {
         refreshDashboard();
     }
 
-    private TextView addStat(
-            LinearLayout parent,
-            String label,
-            String value) {
-
+    private TextView addStat(LinearLayout parent, String label, String value) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(18, 15, 18, 15);
         card.setBackground(background(panel, 16, gold));
 
-        LinearLayout.LayoutParams cp =
-                new LinearLayout.LayoutParams(
-                        -1, -2);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
         cp.setMargins(0, 5, 0, 8);
         parent.addView(card, cp);
 
@@ -157,20 +134,14 @@ public class MainActivity extends Activity {
         main.addView(title);
     }
 
-    private void addMenu(
-            String icon,
-            String title,
-            String description,
-            Class<?> target) {
-
+    private void addMenu(String icon, String title, String description, Class<?> target) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(16, 16, 16, 16);
         card.setBackground(background(panel, 15, 0));
 
-        LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(-1, -2);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMargins(0, 5, 0, 7);
         main.addView(card, params);
 
@@ -183,9 +154,7 @@ public class MainActivity extends Activity {
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(12, 0, 0, 0);
-
-        card.addView(texts, new LinearLayout.LayoutParams(
-                0, -2, 1));
+        card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView name = new TextView(this);
         name.setText(title);
@@ -211,11 +180,9 @@ public class MainActivity extends Activity {
             try {
                 startActivity(new Intent(MainActivity.this, target));
             } catch (Exception e) {
-                Toast.makeText(
-                        MainActivity.this,
+                Toast.makeText(MainActivity.this,
                         "نەتوانرا بەشەکە بکرێتەوە",
-                        Toast.LENGTH_SHORT
-                ).show();
+                        Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -239,9 +206,7 @@ public class MainActivity extends Activity {
         customersValue.setText(String.valueOf(customers.length()));
     }
 
-    private GradientDrawable background(
-            int color, int radius, int stroke) {
-
+    private GradientDrawable background(int color, int radius, int stroke) {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(color);
         bg.setCornerRadius(radius);

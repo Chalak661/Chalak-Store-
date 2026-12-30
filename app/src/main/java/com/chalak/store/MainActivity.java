@@ -1,13 +1,13 @@
-
 package com.chalak.store;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.os.Bundle;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
@@ -16,187 +16,248 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
 
-    int black = Color.rgb(13,14,18);
-    int card = Color.rgb(29,30,37);
-    int gold = Color.rgb(225,180,75);
+    int black = Color.rgb(13, 14, 18);
+    int gold = Color.rgb(225, 180, 75);
     int white = Color.WHITE;
+    int gray = Color.rgb(35, 37, 44);
 
     LinearLayout main;
-    SharedPreferences prefs;
-    JSONArray products;
-
-    GradientDrawable shape(int color, int radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radius);
-        return d;
-    }
-
-    TextView txt(String value, int size, int color) {
-        TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextSize(size);
-        t.setTextColor(color);
-        t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        return t;
-    }
-
-    Button button(String value) {
-        Button b = new Button(this);
-        b.setText(value);
-        b.setTextSize(16);
-        b.setTextColor(black);
-        b.setBackground(shape(gold,20));
-        return b;
-    }
-
-    EditText field(String hint, int type) {
-        EditText e = new EditText(this);
-        e.setHint(hint);
-        e.setTextColor(white);
-        e.setHintTextColor(Color.LTGRAY);
-        e.setTextSize(16);
-        e.setInputType(type);
-        e.setPadding(18,10,18,10);
-        e.setBackground(shape(card,15));
-        return e;
-    }
-
-    void saveProducts() {
-        prefs.edit().putString(
-            "products",products.toString()
-        ).apply();
-    }
+    TextView stockCount, salesTotal;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        prefs = getSharedPreferences("ChalakData",MODE_PRIVATE);
-
-        try {
-            products = new JSONArray(
-                prefs.getString("products","[]")
-            );
-        } catch(Exception e) {
-            products = new JSONArray();
-        }
-
         home();
     }
 
-    void setup(String title) {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(black);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (main != null) updateSummary();
+    }
 
-        main = new LinearLayout(this);
-        main.setOrientation(LinearLayout.VERTICAL);
-        main.setPadding(20,25,20,25);
+    GradientDrawable shape(int color, int radius) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(radius);
+        return bg;
+    }
 
-        scroll.addView(main);
-        setContentView(scroll);
-
-        TextView heading = txt(title,25,gold);
-        heading.setGravity(Gravity.CENTER);
-        main.addView(heading);
+    TextView text(String value, int size, int color) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
     }
 
     void home() {
-        setup("CHALAK STORE");
+        main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.VERTICAL);
+        main.setPadding(18, 22, 18, 20);
+        main.setBackgroundColor(black);
 
-        TextView subtitle = txt(
-            "سیستەمی کۆگا و فرۆشگا",16,white);
-        subtitle.setGravity(Gravity.CENTER);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(main);
+
+        TextView title = text("CHALAK STORE", 25, gold);
+        main.addView(title);
+
+        TextView subtitle = text("سیستەمی بەڕێوەبردنی کۆگا و فرۆشتن", 15, white);
+        subtitle.setPadding(0, 8, 0, 25);
         main.addView(subtitle);
 
-        TextView welcome = txt(
-            "بەخێربێیت 👋",24,white);
-        welcome.setPadding(0,35,0,20);
-        main.addView(welcome);
+        LinearLayout summary = new LinearLayout(this);
+        summary.setOrientation(LinearLayout.HORIZONTAL);
 
-        addHomeButton("📦  کۆگا و کاڵاکان",
-            "بەڕێوەبردنی کاڵاکان",()->inventory());
+        LinearLayout card1 = summaryCard("ژمارەی کاڵاکان");
+        stockCount = (TextView) card1.getChildAt(1);
 
-        addHomeButton("🛒  فرۆشتن",
-            "تۆمارکردنی فرۆشتن",()->message("فرۆشتن"));
+        LinearLayout card2 = summaryCard("کۆی فرۆشتن");
+        salesTotal = (TextView) card2.getChildAt(1);
 
-        addHomeButton("📥  کڕین",
-            "تۆمارکردنی کڕین",()->message("کڕین"));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, 105, 1);
+        cp.setMargins(5, 5, 5, 15);
 
-        addHomeButton("👥  کڕیارەکان",
-            "بەڕێوەبردنی کڕیار",()->message("کڕیارەکان"));
+        summary.addView(card1, cp);
+        summary.addView(card2, cp);
+        main.addView(summary);
 
-        addHomeButton("🏢  دابینکەرەکان",
-            "بەڕێوەبردنی دابینکەر",()->message("دابینکەرەکان"));
+        section("بەڕێوەبردنی کۆگا");
 
-        addHomeButton("💰  حسابات",
-            "حسابی پارە و قەرز",()->message("حسابات"));
+        addButton("📦  کۆگا و کاڵاکان", this::inventory);
+        addButton("🛒  فرۆشتن", () ->
+                startActivity(new Intent(this, SalesActivity.class)));
+        addButton("📥  کڕینی کاڵا", () ->
+                startActivity(new Intent(this, PurchaseActivity.class)));
 
-        addHomeButton("📊  ڕاپۆرتەکان",
-            "ڕاپۆرتی کۆگا و فرۆشتن",()->message("ڕاپۆرتەکان"));
+        section("بەڕێوەبردنی کاروبار");
+
+        addButton("👥  کڕیاران", () ->
+                openCustomers());
+
+        addButton("🚚  دابینکەران", () ->
+                message("بەشی دابینکەران"));
+
+        addButton("💰  حسابات و قەرز", () ->
+                message("بەشی حسابات و قەرز"));
+
+        addButton("📊  ڕاپۆرت", () ->
+                message("بەشی ڕاپۆرت"));
+
+        section("ڕێکخستن");
+
+        addButton("⚙️  ڕێکخستن", () ->
+                message("ڕێکخستن"));
+
+        addButton("ℹ️  دەربارەی بەرنامە", () ->
+                message("CHALAK STORE"));
+
+        setContentView(scroll);
+        updateSummary();
     }
 
-    void addHomeButton(String title,String desc,Runnable action) {
-
+    LinearLayout summaryCard(String label) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(18,17,18,17);
-        box.setBackground(shape(card,20));
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(shape(gray, 18));
+        box.setPadding(5, 10, 5, 10);
+
+        TextView name = text(label, 13, white);
+        TextView value = text("0", 21, gold);
+
+        box.addView(name);
+        box.addView(value);
+
+        return box;
+    }
+
+    void section(String name) {
+        TextView t = text(name, 17, gold);
+        t.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        t.setPadding(5, 18, 5, 10);
+        main.addView(t);
+    }
+
+    void addButton(String title, Runnable action) {
+        TextView button = text(title, 16, white);
+        button.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        button.setPadding(18, 0, 18, 0);
+        button.setBackground(shape(gray, 15));
 
         LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1,-2);
-        p.bottomMargin = 14;
-        main.addView(box,p);
+                new LinearLayout.LayoutParams(-1, 58);
+        p.setMargins(0, 5, 0, 7);
 
-        box.addView(txt(title,21,gold));
-        box.addView(txt(desc,14,white));
+        main.addView(button, p);
+        button.setOnClickListener(v -> action.run());
+    }
 
-        box.setOnClickListener(v->action.run());
+    void updateSummary() {
+        if (stockCount == null || salesTotal == null) return;
+
+        try {
+            SharedPreferences sp =
+                    getSharedPreferences("ChalakData", MODE_PRIVATE);
+
+            JSONArray products =
+                    new JSONArray(sp.getString("products", "[]"));
+
+            int count = products.length();
+            stockCount.setText(String.valueOf(count));
+
+            SharedPreferences sales =
+                    getSharedPreferences("ChalakSales", MODE_PRIVATE);
+
+            JSONArray items =
+                    new JSONArray(sales.getString("items", "[]"));
+
+            double total = 0;
+
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject obj = items.getJSONObject(i);
+                total += obj.optDouble("total", 0);
+            }
+
+            salesTotal.setText(String.format("%.0f", total));
+
+        } catch (Exception e) {
+            stockCount.setText("0");
+            salesTotal.setText("0");
+        }
     }
 
     void inventory() {
-        setup("📦  کۆگا و کاڵاکان");
+        try {
+            SharedPreferences sp =
+                    getSharedPreferences("ChalakData", MODE_PRIVATE);
 
-        Button back = button("گەڕانەوە");
-        main.addView(back);
-        back.setOnClickListener(v->home());
+            JSONArray products =
+                    new JSONArray(sp.getString("products", "[]"));
 
-        TextView count = txt(
-            "کۆی کاڵاکان: "+products.length(),19,white);
-        count.setPadding(0,25,0,20);
-        main.addView(count);
+            LinearLayout layout = new LinearLayout(this);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            layout.setPadding(18, 20, 18, 20);
+            layout.setBackgroundColor(black);
 
-        Button add = button("+ زیادکردنی کاڵای نوێ");
-        main.addView(add);
-        add.setOnClickListener(v->addProduct());
+            TextView title = text("کۆگا و کاڵاکان", 22, gold);
+            layout.addView(title);
 
-        View gap = new View(this);
-        main.addView(gap,new LinearLayout.LayoutParams(1,20));
+            Button add = new Button(this);
+            add.setText("زیادکردنی کاڵای نوێ");
+            layout.addView(add);
 
-        for(int i=0;i<products.length();i++) {
-            try {
-                JSONObject item = products.getJSONObject(i);
-                showProduct(item);
-            } catch(Exception e) {}
+            for (int i = 0; i < products.length(); i++) {
+                JSONObject obj = products.getJSONObject(i);
+
+                TextView item = text(
+                        obj.optString("name") +
+                        "\nکۆد: " + obj.optString("code") +
+                        "\nنرخ: " + obj.optString("sell") +
+                        " | ژمارە: " + obj.optString("qty"),
+                        15, white
+                );
+
+                item.setBackground(shape(gray, 12));
+                item.setPadding(10, 12, 10, 12);
+
+                LinearLayout.LayoutParams p =
+                        new LinearLayout.LayoutParams(-1, -2);
+                p.setMargins(0, 8, 0, 8);
+
+                layout.addView(item, p);
+            }
+
+            AlertDialog dialog = new AlertDialog.Builder(this)
+                    .setView(layout)
+                    .setNegativeButton("داخستن", null)
+                    .create();
+
+            add.setOnClickListener(v -> {
+                dialog.dismiss();
+                addProduct();
+            });
+
+            dialog.show();
+
+        } catch (Exception e) {
+            message("هەڵەیەک ڕوویدا");
         }
     }
 
     void addProduct() {
-
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(15,10,15,10);
+        form.setPadding(20, 10, 20, 10);
 
-        EditText name = field("ناوی کاڵا",
-            1);
-        EditText code = field("کۆدی کاڵا",
-            1);
-        EditText buy = field("نرخی کڕین",
-            8194);
-        EditText sell = field("نرخی فرۆشتن",
-            8194);
-        EditText qty = field("ژمارەی کاڵا",
-            2);
+        EditText name = field("ناوی کاڵا");
+        EditText code = field("کۆدی کاڵا");
+        EditText buy = field("نرخی کڕین");
+        EditText sell = field("نرخی فرۆشتن");
+        EditText qty = field("ژمارە");
 
         form.addView(name);
         form.addView(code);
@@ -204,109 +265,57 @@ public class MainActivity extends Activity {
         form.addView(sell);
         form.addView(qty);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("زیادکردنی کاڵا")
-            .setView(form)
-            .setNegativeButton("داخستن",null)
-            .setPositiveButton("پاشەکەوتکردن",null)
-            .create();
+        new AlertDialog.Builder(this)
+                .setTitle("زیادکردنی کاڵا")
+                .setView(form)
+                .setPositiveButton("پاشەکەوت", (d, w) -> {
+                    try {
+                        SharedPreferences sp =
+                                getSharedPreferences("ChalakData", MODE_PRIVATE);
 
-        dialog.setOnShowListener(v->{
-            dialog.getButton(-1).setOnClickListener(w->{
-                String n=name.getText().toString().trim();
-                String c=code.getText().toString().trim();
-                String b=buy.getText().toString().trim();
-                String s=sell.getText().toString().trim();
-                String q=qty.getText().toString().trim();
+                        JSONArray products =
+                                new JSONArray(sp.getString("products", "[]"));
 
-                if(n.isEmpty()||b.isEmpty()||
-                   s.isEmpty()||q.isEmpty()) {
-                    Toast.makeText(this,
-                        "تکایە زانیارییەکان پڕ بکەرەوە",
-                        Toast.LENGTH_SHORT).show();
-                    return;
-                }
+                        JSONObject obj = new JSONObject();
+                        obj.put("name", name.getText().toString());
+                        obj.put("code", code.getText().toString());
+                        obj.put("buy", Double.parseDouble(buy.getText().toString()));
+                        obj.put("sell", Double.parseDouble(sell.getText().toString()));
+                        obj.put("qty", Integer.parseInt(qty.getText().toString()));
 
-                try {
-                    JSONObject item = new JSONObject();
-                    item.put("name",n);
-                    item.put("code",c);
-                    item.put("buy",Double.parseDouble(b));
-                    item.put("sell",Double.parseDouble(s));
-                    item.put("qty",Integer.parseInt(q));
+                        products.put(obj);
 
-                    products.put(item);
-                    saveProducts();
+                        sp.edit().putString("products", products.toString()).apply();
 
-                    dialog.dismiss();
-                    inventory();
+                        message("کاڵاکە پاشەکەوت کرا");
+                        updateSummary();
 
-                } catch(Exception e) {
-                    Toast.makeText(this,
-                        "نرخ و ژمارەکان بە دروستی بنووسە",
-                        Toast.LENGTH_SHORT).show();
-                }
-            });
-        });
-
-        dialog.show();
-    }
-
-    void showProduct(JSONObject item) {
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(18,15,18,15);
-        box.setBackground(shape(card,20));
-
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1,-2);
-        p.bottomMargin=14;
-        main.addView(box,p);
-
-        box.addView(txt(
-            "📦  "+item.optString("name"),21,gold));
-
-        box.addView(txt(
-            "کۆد: "+item.optString("code"),14,white));
-
-        box.addView(txt(
-            "نرخی کڕین: "+item.optDouble("buy"),15,white));
-
-        box.addView(txt(
-            "نرخی فرۆشتن: "+item.optDouble("sell"),15,white));
-
-        box.addView(txt(
-            "ژمارەی بەردەست: "+item.optInt("qty"),17,gold));
-
-        Button delete = button("سڕینەوەی کاڵا");
-        box.addView(delete);
-
-        delete.setOnClickListener(v->{
-            new AlertDialog.Builder(this)
-                .setTitle("سڕینەوە")
-                .setMessage("ئایا دڵنیایت لە سڕینەوەی ئەم کاڵایە؟")
-                .setNegativeButton("نەخێر",null)
-                .setPositiveButton("بەڵێ",(d,w)->{
-                    JSONArray updated = new JSONArray();
-
-                    for(int i=0;i<products.length();i++) {
-                        JSONObject x=products.optJSONObject(i);
-                        if(x!=null && x!=item) {
-                            updated.put(x);
-                        }
+                    } catch (Exception e) {
+                        message("زانیارییەکان بە دروستی پڕ بکەرەوە");
                     }
-
-                    products=updated;
-                    saveProducts();
-                    inventory();
-                }).show();
-        });
+                })
+                .setNegativeButton("پاشگەزبوونەوە", null)
+                .show();
     }
 
-    void message(String value) {
-        Toast.makeText(this,
-            value+" لە هەنگاوی داهاتوودا زیاد دەکرێت",
-            Toast.LENGTH_SHORT).show();
+    EditText field(String hint) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setSingleLine(true);
+        e.setTextColor(black);
+        e.setHintTextColor(Color.GRAY);
+        return e;
+    }
+
+    void openCustomers() {
+        try {
+            startActivity(new Intent(this, CustomersActivity.class));
+        } catch (Exception e) {
+            message("بەشی کڕیاران هێشتا ئامادە نییە");
+        }
+    }
+
+    void message(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 }

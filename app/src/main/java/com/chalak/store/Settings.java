@@ -5,151 +5,130 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Switch;
-import android.widget.Spinner;
-import android.widget.ArrayAdapter;
-import android.widget.Toast;
-import android.content.SharedPreferences;
-import android.view.ViewGroup;
+import android.view.View;
+import android.widget.*;
 
 public class Settings extends Activity {
 
-    int gold = Color.rgb(220, 180, 70);
-    SharedPreferences prefs;
+    int black = Color.rgb(13, 14, 18);
+    int gold = Color.rgb(225, 180, 75);
+    int white = Color.WHITE;
+    int gray = Color.rgb(165, 165, 165);
+
+    LinearLayout main;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        prefs = getSharedPreferences("ChalakSettings", MODE_PRIVATE);
-
-        LinearLayout main = new LinearLayout(this);
+        main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
-        main.setPadding(22, 30, 22, 30);
-        main.setBackgroundColor(Color.rgb(15, 15, 15));
+        main.setPadding(20, 25, 20, 20);
+        main.setBackgroundColor(black);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(main);
+        setContentView(scroll);
 
         TextView title = new TextView(this);
-        title.setText("APP SETTINGS");
-        title.setTextSize(28);
+        title.setText("ڕێکخستنەکان");
         title.setTextColor(gold);
+        title.setTextSize(25);
         title.setTypeface(null, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 20, 0, 30);
         main.addView(title);
 
-        addLabel(main, "Language");
+        addSpace(25);
 
-        String[] languages = {
-            "English",
-            "کوردی",
-            "العربية"
-        };
+        addSection("زانیاریی سیستەم");
 
-        Spinner language = new Spinner(this);
+        addInfo("ناوی بەرنامە", "CHALAK STORE");
+        addInfo("وەشانی بەرنامە", "1.0");
+        addInfo("زمان", "کوردی");
+        addInfo("دراو", "دیناری عێراقی IQD");
 
-        ArrayAdapter<String> adapter =
-            new ArrayAdapter<String>(
-                this,
-                android.R.layout.simple_spinner_item,
-                languages
-            );
+        addSpace(20);
 
-        adapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        );
+        addSection("تایبەتمەندییەکان");
 
-        language.setAdapter(adapter);
+        addInfo("بەشی فرۆشتن", "بەڕێوەبردنی فرۆشتن");
+        addInfo("بەشی کڕین", "بەڕێوەبردنی کڕین");
+        addInfo("کڕیاران", "تۆمار و بەڕێوەبردنی کڕیار");
+        addInfo("دابینکەران", "تۆمار و بەڕێوەبردنی دابینکەر");
+        addInfo("حسابات", "قەرز و پارەدان");
+        addInfo("ڕاپۆرت", "پوختەی کار و خەرجی");
 
-        String savedLanguage =
-            prefs.getString("language", "English");
+        addSpace(25);
 
-        for (int i = 0; i < languages.length; i++) {
-            if (languages[i].equals(savedLanguage)) {
-                language.setSelection(i);
-                break;
-            }
-        }
+        Button back = new Button(this);
+        back.setText("گەڕانەوە بۆ سەرەتا");
+        back.setTextColor(black);
+        back.setTextSize(16);
+        back.setTypeface(null, Typeface.BOLD);
+        back.setBackground(bg(gold, 14));
 
-        main.addView(language);
+        main.addView(back, new LinearLayout.LayoutParams(
+                -1, 55));
 
-        addLabel(main, "Notifications");
+        back.setOnClickListener(v -> finish());
 
-        Switch notifications = new Switch(this);
-        notifications.setText("Enable Notifications");
-        notifications.setTextColor(Color.WHITE);
-        notifications.setTextSize(17);
-        notifications.setButtonTintList(
-            android.content.res.ColorStateList.valueOf(gold)
-        );
-
-        notifications.setChecked(
-            prefs.getBoolean("notifications", true)
-        );
-
-        main.addView(notifications);
-
-        addLabel(main, "Privacy");
-
-        TextView privacy = new TextView(this);
-        privacy.setText(
-            "Your profile information is stored locally on this device."
-        );
-        privacy.setTextSize(15);
-        privacy.setTextColor(Color.LTGRAY);
-        privacy.setPadding(15, 15, 15, 15);
-        privacy.setBackgroundColor(Color.rgb(35, 35, 35));
-        main.addView(privacy);
-
-        TextView save = new TextView(this);
-        save.setText("SAVE SETTINGS");
-        save.setTextSize(16);
-        save.setTextColor(Color.BLACK);
-        save.setTypeface(null, Typeface.BOLD);
-        save.setGravity(Gravity.CENTER);
-        save.setPadding(15, 17, 15, 17);
-        save.setBackgroundColor(gold);
-
-        LinearLayout.LayoutParams params =
-            new LinearLayout.LayoutParams(-1, -2);
-        params.setMargins(0, 30, 0, 20);
-        main.addView(save, params);
-
-        save.setOnClickListener(v -> {
-
-            prefs.edit()
-                .putString(
-                    "language",
-                    language.getSelectedItem().toString()
-                )
-                .putBoolean(
-                    "notifications",
-                    notifications.isChecked()
-                )
-                .apply();
-
-            Toast.makeText(
-                this,
-                "Settings Saved",
-                Toast.LENGTH_SHORT
-            ).show();
-        });
-
-        setContentView(main);
+        TextView footer = new TextView(this);
+        footer.setText("CHALAK STORE\nBusiness Management System");
+        footer.setTextColor(gray);
+        footer.setTextSize(12);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, 30, 0, 10);
+        main.addView(footer);
     }
 
-    private void addLabel(
-        LinearLayout main, String text) {
+    void addSection(String text) {
+        TextView section = new TextView(this);
+        section.setText(text);
+        section.setTextColor(gold);
+        section.setTextSize(19);
+        section.setTypeface(null, Typeface.BOLD);
+        section.setPadding(5, 10, 5, 12);
+        main.addView(section);
+    }
 
-        TextView label = new TextView(this);
-        label.setText(text);
-        label.setTextColor(gold);
-        label.setTextSize(18);
-        label.setTypeface(null, Typeface.BOLD);
-        label.setPadding(5, 22, 5, 10);
+    void addInfo(String name, String value) {
 
-        main.addView(label);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(16, 13, 16, 13);
+        card.setBackground(bg(Color.rgb(29, 30, 36), 12));
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, 9);
+        main.addView(card, params);
+
+        TextView title = new TextView(this);
+        title.setText(name);
+        title.setTextColor(gray);
+        title.setTextSize(13);
+        card.addView(title);
+
+        TextView detail = new TextView(this);
+        detail.setText(value);
+        detail.setTextColor(white);
+        detail.setTextSize(17);
+        detail.setTypeface(null, Typeface.BOLD);
+        detail.setPadding(0, 5, 0, 0);
+        card.addView(detail);
+    }
+
+    void addSpace(int height) {
+        View space = new View(this);
+        main.addView(space, new LinearLayout.LayoutParams(1, height));
+    }
+
+    GradientDrawable bg(int color, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(radius);
+        return shape;
     }
 }

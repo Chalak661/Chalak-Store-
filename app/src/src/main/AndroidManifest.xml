@@ -1,9 +1,10 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
         android:allowBackup="true"
-        android:label="Chalak Store"
+        android:label="CHALAK STORE"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
@@ -17,6 +18,30 @@
 
         <activity
             android:name=".SalesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".Favorites"
+            android:exported="false" />
+
+        <activity
+            android:name=".SuppliersActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AccountsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ReportsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ExpensesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".Settings"
             android:exported="false" />
 
         <activity

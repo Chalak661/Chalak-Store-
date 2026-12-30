@@ -1,3 +1,4 @@
+
 package com.chalak.store;
 
 import android.app.Activity;
@@ -22,7 +23,6 @@ public class SuppliersActivity extends Activity {
 
     LinearLayout list;
     EditText search;
-
     JSONArray suppliers;
 
     @Override
@@ -71,7 +71,7 @@ public class SuppliersActivity extends Activity {
         add.setTextColor(black);
         add.setBackground(bg(gold));
         content.addView(add);
-        add.setOnClickListener(v -> showDialog(-1));
+        add.setOnClickListener(v -> showSupplierDialog(-1));
 
         search = new EditText(this);
         search.setHint("گەڕان بە ناوی دابینکەر...");
@@ -151,7 +151,7 @@ public class SuppliersActivity extends Activity {
             edit.setText("دەستکاری");
             edit.setTextSize(12);
             buttons.addView(edit);
-            edit.setOnClickListener(v -> showDialog(index));
+            edit.setOnClickListener(v -> showSupplierDialog(index));
 
             Button delete = new Button(this);
             delete.setText("سڕینەوە");
@@ -168,7 +168,7 @@ public class SuppliersActivity extends Activity {
         }
     }
 
-    void showDialog(int index) {
+    void showSupplierDialog(int index) {
         boolean editing = index >= 0;
 
         EditText name = field("ناوی دابینکەر");
@@ -208,6 +208,7 @@ public class SuppliersActivity extends Activity {
                 }
 
                 JSONObject obj = new JSONObject();
+
                 try {
                     obj.put("name",n);
                     obj.put("phone",phone.getText().toString().trim());

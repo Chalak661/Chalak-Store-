@@ -8,9 +8,13 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class SalesActivity extends Activity {
 
@@ -21,11 +25,12 @@ public class SalesActivity extends Activity {
     LinearLayout main;
     JSONArray products;
     Spinner spinner;
-    TextView totalText;
+    TextView totalText, stockText, priceText;
     EditText quantityInput;
 
     JSONObject selectedProduct;
     double total = 0;
+    double unitPrice = 0;
     int quantity = 0;
 
     GradientDrawable shape(int color) {
@@ -75,7 +80,7 @@ public class SalesActivity extends Activity {
 
         main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
-        main.setPadding(22,25,22,25);
+        main.setPadding(22,25,22,30);
 
         scroll.addView(main);
         setContentView(scroll);
@@ -85,21 +90,25 @@ public class SalesActivity extends Activity {
         main.addView(title);
 
         TextView subtitle = text(
-            "تۆمارکردنی فرۆشتنی کاڵاکان",16,white);
+            "تۆمارکردن و بەڕێوەبردنی فرۆشتن",16,white);
         subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(0,10,0,20);
         main.addView(subtitle);
 
-        TextView label = text("هەڵبژاردنی کاڵا",19,gold);
-        label.setPadding(0,35,0,12);
-        main.addView(label);
+        addLabel("هەڵبژاردنی کاڵا");
 
         spinner = new Spinner(this);
 
         String[] names = new String[products.length()];
 
         for(int i=0;i<products.length();i++) {
-            names[i] = products.optJSONObject(i)
-                .optString("name");
+            JSONObject p = products.optJSONObject(i);
+            names[i] = p == null ? "کاڵا" :
+                p.optString("name","کاڵا");
+        }
+
+        if(names.length == 0) {
+            names = new String[]{"هیچ کاڵایەک نییە"};
         }
 
         ArrayAdapter<String> adapter =
@@ -114,13 +123,17 @@ public class SalesActivity extends Activity {
         );
 
         spinner.setAdapter(adapter);
-
         main.addView(spinner);
 
-        TextView quantityLabel = text(
-            "ژمارەی کاڵا",19,gold);
-        quantityLabel.setPadding(0,25,0,10);
-        main.addView(quantityLabel);
+        stockText = text("بڕی بەردەست: 0",17,white);
+        stockText.setPadding(0,18,0,5);
+        main.addView(stockText);
+
+        priceText = text("نرخی تاکە: 0",17,gold);
+        priceText.setPadding(0,5,0,15);
+        main.addView(priceText);
+
+        addLabel("ژمارەی کاڵا");
 
         quantityInput = new EditText(this);
         quantityInput.setHint("ژمارە بنووسە");
@@ -134,15 +147,10 @@ public class SalesActivity extends Activity {
 
         main.addView(quantityInput);
 
-        Button calculate = new Button(this);
-        calculate.setText("هەژمارکردنی کۆی پارە");
-        calculate.setTextColor(black);
-        calculate.setTextSize(17);
-        calculate.setBackground(shape(gold));
-
+        Button calculate = button("هەژمارکردنی کۆی پارە");
         LinearLayout.LayoutParams bp =
             new LinearLayout.LayoutParams(-1,60);
-        bp.topMargin=25;
+        bp.topMargin = 25;
         main.addView(calculate,bp);
 
         totalText = text("کۆی پارە: 0",23,gold);
@@ -150,43 +158,84 @@ public class SalesActivity extends Activity {
         totalText.setPadding(0,25,0,25);
         main.addView(totalText);
 
-        Button confirm = new Button(this);
-        confirm.setText("پشتڕاستکردنەوەی فرۆشتن");
-        confirm.setTextColor(black);
-        confirm.setTextSize(17);
-        confirm.setBackground(shape(gold));
-
-        main.addView(confirm,new LinearLayout.LayoutParams(-1,60));
-
-        calculate.setOnClickListener(v -> calculateTotal());
-
-        confirm.setOnClickListener(v -> confirmSale());
+        Button confirm = button("پشتڕاستکردنەوەی فرۆشتن");
+        LinearLayout.LayoutParams cp =
+            new LinearLayout.LayoutParams(-1,60);
+        main.addView(confirm,cp);
 
         spinner.setOnItemSelectedListener(
             new AdapterView.OnItemSelectedListener() {
-                public void onNothingSelected(
-                    AdapterView<?> p) {}
+                public void onNothingSelected(AdapterView<?> p) {}
 
                 public void onItemSelected(
-                    AdapterView<?> p, android.view.View v,
+                    AdapterView<?> p, View v,
                     int position, long id) {
+
+                    selectedProduct = null;
                     total = 0;
+                    quantity = 0;
+
+                    quantityInput.setText("");
                     totalText.setText("کۆی پارە: 0");
+
+                    updateProductInfo(position);
                 }
             }
         );
+
+        calculate.setOnClickListener(v -> calculateTotal());
+        confirm.setOnClickListener(v -> confirmSale());
+    }
+
+    void addLabel(String value) {
+        TextView label = text(value,19,gold);
+        label.setPadding(0,22,0,10);
+        main.addView(label);
+    }
+
+    Button button(String value) {
+        Button b = new Button(this);
+        b.setText(value);
+        b.setTextColor(black);
+        b.setTextSize(16);
+        b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        b.setBackground(shape(gold));
+        return b;
+    }
+
+    void updateProductInfo(int position) {
+        if(products.length() == 0) {
+            stockText.setText("بڕی بەردەست: 0");
+            priceText.setText("نرخی تاکە: 0");
+            return;
+        }
+
+        try {
+            JSONObject p = products.getJSONObject(position);
+
+            stockText.setText(
+                "بڕی بەردەست: " + p.optInt("qty")
+            );
+
+            priceText.setText(
+                "نرخی تاکە: " + p.optDouble("sell")
+            );
+
+        } catch(Exception e) {
+            message("هەڵە لە خوێندنەوەی زانیاری کاڵا");
+        }
     }
 
     void calculateTotal() {
 
-        if(products.length()==0) {
+        if(products.length() == 0) {
             message("هیچ کاڵایەک لە کۆگا نییە");
             return;
         }
 
         try {
             quantity = Integer.parseInt(
-                quantityInput.getText().toString()
+                quantityInput.getText().toString().trim()
             );
 
             if(quantity <= 0) {
@@ -199,22 +248,30 @@ public class SalesActivity extends Activity {
             );
 
             int available = selectedProduct.optInt("qty");
+            unitPrice = selectedProduct.optDouble("sell");
+
+            if(unitPrice <= 0) {
+                message("نرخی فرۆشتنی کاڵا دیاری نەکراوە");
+                return;
+            }
 
             if(quantity > available) {
                 message("ژمارەی کاڵا لە کۆگا بەس نییە");
                 return;
             }
 
-            double price = selectedProduct.optDouble("sell");
-
-            total = price * quantity;
+            total = unitPrice * quantity;
 
             totalText.setText(
-                "کۆی پارە: " + total
+                "کۆی پارە: " + String.format(
+                    Locale.US,"%.2f",total
+                )
             );
 
         } catch(Exception e) {
-            message("تکایە زانیارییەکان پڕ بکەرەوە");
+            selectedProduct = null;
+            total = 0;
+            message("تکایە زانیارییەکان بە دروستی پڕ بکەرەوە");
         }
     }
 
@@ -225,29 +282,81 @@ public class SalesActivity extends Activity {
             return;
         }
 
-        int available = selectedProduct.optInt("qty");
-
-        if(quantity > available) {
-            message("کاڵای بەردەست بەس نییە");
-            return;
-        }
-
         try {
-            selectedProduct.put("qty",
-                available - quantity);
+            int available = selectedProduct.optInt("qty");
 
-            String data = products.toString();
+            if(quantity > available) {
+                message("کاڵای بەردەست بەس نییە");
+                return;
+            }
 
-            getSharedPreferences(
-                "ChalakData", MODE_PRIVATE
-            ).edit().putString("products",data).apply();
+            int newStock = available - quantity;
+
+            selectedProduct.put("qty",newStock);
+
+            String productData = products.toString();
+
+            JSONArray sales;
+
+            try {
+                String oldSales = getSharedPreferences(
+                    "ChalakSales",MODE_PRIVATE
+                ).getString("items","[]");
+
+                sales = new JSONArray(oldSales);
+
+            } catch(Exception e) {
+                sales = new JSONArray();
+            }
+
+            JSONObject sale = new JSONObject();
+
+            sale.put("name",
+                selectedProduct.optString("name"));
+
+            sale.put("quantity",quantity);
+            sale.put("unitPrice",unitPrice);
+            sale.put("total",total);
+
+            sale.put("date",
+                new SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm",
+                    Locale.getDefault()
+                ).format(new Date())
+            );
+
+            sales.put(sale);
+
+            boolean saved = getSharedPreferences(
+                "ChalakData",MODE_PRIVATE
+            ).edit().putString(
+                "products",productData
+            ).commit();
+
+            if(!saved) {
+                message("هەڵە لە پاشەکەوتکردنی کۆگا");
+                return;
+            }
+
+            boolean salesSaved = getSharedPreferences(
+                "ChalakSales",MODE_PRIVATE
+            ).edit().putString(
+                "items",sales.toString()
+            ).commit();
+
+            if(!salesSaved) {
+                message("فرۆشتن تۆمار نەکرا، تکایە پشکنین بکە");
+                return;
+            }
 
             new AlertDialog.Builder(this)
                 .setTitle("فرۆشتن تەواو بوو")
                 .setMessage(
                     "کاڵا: " + selectedProduct.optString("name") +
                     "\nژمارە: " + quantity +
-                    "\nکۆی پارە: " + total
+                    "\nنرخی تاکە: " + unitPrice +
+                    "\nکۆی پارە: " + total +
+                    "\nبڕی ماوە لە کۆگا: " + newStock
                 )
                 .setPositiveButton("باشە",(d,w)->{
                     finish();
@@ -255,7 +364,7 @@ public class SalesActivity extends Activity {
                 .show();
 
         } catch(Exception e) {
-            message("هەڵەیەک ڕوویدا");
+            message("هەڵەیەک ڕوویدا لە تۆمارکردنی فرۆشتن");
         }
     }
 

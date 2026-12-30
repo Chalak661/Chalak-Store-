@@ -21,12 +21,28 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Check Android Manifest
+      - name: Fix and Check Android Manifest
         run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          p = Path("app/src/main/AndroidManifest.xml")
+
+          if not p.exists():
+              raise SystemExit("ERROR: AndroidManifest.xml not found")
+
+          content = p.read_text(encoding="utf-8-sig")
+          content = content.lstrip()
+
+          p.write_text(content, encoding="utf-8")
+
+          ET.parse(p)
+          print("SUCCESS: XML IS VALID")
+          PY
+
           echo "Checking AndroidManifest.xml..."
           cat -n app/src/main/AndroidManifest.xml
-          echo "Checking XML validity..."
-          python3 -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml'); print('XML IS VALID')"
 
       - name: Build APK
         run: gradle :app:assembleDebug

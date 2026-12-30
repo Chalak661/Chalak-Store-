@@ -14,6 +14,8 @@ import android.text.InputType;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
 
 public class PurchaseActivity extends Activity {
@@ -23,6 +25,8 @@ public class PurchaseActivity extends Activity {
     int white = Color.WHITE;
 
     JSONArray products;
+    JSONArray purchases;
+
     Spinner spinner;
     EditText quantity, price;
     TextView total, stockInfo;
@@ -67,14 +71,8 @@ public class PurchaseActivity extends Activity {
     }
 
     void loadData() {
-        try {
-            products = new JSONArray(
-                getSharedPreferences("ChalakData", MODE_PRIVATE)
-                .getString("products", "[]")
-            );
-        } catch (Exception e) {
-            products = new JSONArray();
-        }
+        products = StoreData.getProducts(this);
+        purchases = StoreData.getPurchases(this);
     }
 
     void screen() {
@@ -83,7 +81,7 @@ public class PurchaseActivity extends Activity {
         scroll.setBackgroundColor(black);
 
         LinearLayout main = new LinearLayout(this);
-        main.setOrientation(1);
+        main.setOrientation(LinearLayout.VERTICAL);
         main.setPadding(22, 25, 22, 25);
 
         scroll.addView(main);
@@ -94,17 +92,14 @@ public class PurchaseActivity extends Activity {
         main.addView(title);
 
         TextView subtitle = text(
-            "زیادکردنی کاڵا بۆ کۆگا", 16, white
-        );
+                "زیادکردنی کاڵا بۆ کۆگا", 16, white);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 10, 0, 20);
         main.addView(subtitle);
 
         if (products.length() == 0) {
             TextView empty = text(
-                "هیچ کاڵایەک لە کۆگا نییە",
-                19, white
-            );
+                    "هیچ کاڵایەک لە کۆگا نییە", 19, white);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, 60, 0, 30);
             main.addView(empty);
@@ -122,20 +117,17 @@ public class PurchaseActivity extends Activity {
         for (int i = 0; i < products.length(); i++) {
             JSONObject product = products.optJSONObject(i);
             names[i] = product == null
-                ? "Unknown Product"
-                : product.optString("name");
+                    ? "Unknown Product"
+                    : product.optString("name");
         }
 
-        ArrayAdapter<String> adapter =
-            new ArrayAdapter<>(
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_item,
-                names
-            );
+                names);
 
         adapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        );
+                android.R.layout.simple_spinner_dropdown_item);
 
         spinner.setAdapter(adapter);
         main.addView(spinner);
@@ -145,39 +137,36 @@ public class PurchaseActivity extends Activity {
         main.addView(stockInfo);
 
         spinner.setOnItemSelectedListener(
-            new android.widget.AdapterView.OnItemSelectedListener() {
+                new android.widget.AdapterView.OnItemSelectedListener() {
 
-                @Override
-                public void onItemSelected(
-                    android.widget.AdapterView<?> parent,
-                    android.view.View view,
-                    int position,
-                    long id) {
+                    @Override
+                    public void onItemSelected(
+                            android.widget.AdapterView<?> parent,
+                            android.view.View view,
+                            int position,
+                            long id) {
+                        updateStock();
+                    }
 
-                    updateStock();
-                }
-
-                @Override
-                public void onNothingSelected(
-                    android.widget.AdapterView<?> parent) {}
-            }
-        );
+                    @Override
+                    public void onNothingSelected(
+                            android.widget.AdapterView<?> parent) {
+                    }
+                });
 
         addLabel(main, "ژمارەی کڕین");
 
         quantity = field(
-            "ژمارە بنووسە",
-            InputType.TYPE_CLASS_NUMBER
-        );
+                "ژمارە بنووسە",
+                InputType.TYPE_CLASS_NUMBER);
         main.addView(quantity);
 
         addLabel(main, "نرخی کڕین بۆ یەک دانە");
 
         price = field(
-            "نرخی کڕین",
-            InputType.TYPE_CLASS_NUMBER |
-            InputType.TYPE_NUMBER_FLAG_DECIMAL
-        );
+                "نرخی کڕین",
+                InputType.TYPE_CLASS_NUMBER |
+                InputType.TYPE_NUMBER_FLAG_DECIMAL);
         main.addView(price);
 
         Button calculate = new Button(this);
@@ -186,11 +175,11 @@ public class PurchaseActivity extends Activity {
         calculate.setBackground(shape(gold));
 
         LinearLayout.LayoutParams bp =
-            new LinearLayout.LayoutParams(-1, 60);
+                new LinearLayout.LayoutParams(-1, 60);
         bp.topMargin = 25;
         main.addView(calculate, bp);
 
-        total = text("کۆی کڕین: 0", 23, gold);
+        total = text("کۆی کڕین: 0 IQD", 23, gold);
         total.setGravity(Gravity.CENTER);
         total.setPadding(0, 25, 0, 25);
         main.addView(total);
@@ -200,10 +189,8 @@ public class PurchaseActivity extends Activity {
         save.setTextColor(black);
         save.setBackground(shape(gold));
 
-        main.addView(
-            save,
-            new LinearLayout.LayoutParams(-1, 60)
-        );
+        main.addView(save,
+                new LinearLayout.LayoutParams(-1, 60));
 
         calculate.setOnClickListener(v -> calculateTotal());
         save.setOnClickListener(v -> savePurchase());
@@ -218,13 +205,11 @@ public class PurchaseActivity extends Activity {
     void updateStock() {
         try {
             JSONObject item = products.getJSONObject(
-                spinner.getSelectedItemPosition()
-            );
+                    spinner.getSelectedItemPosition());
 
             stockInfo.setText(
-                "بڕی ئێستای کۆگا: " +
-                item.optInt("qty", 0)
-            );
+                    "بڕی ئێستای کۆگا: " +
+                    item.optInt("qty", 0));
 
         } catch (Exception e) {
             stockInfo.setText("");
@@ -233,12 +218,10 @@ public class PurchaseActivity extends Activity {
 
     double getTotal() {
         int q = Integer.parseInt(
-            quantity.getText().toString().trim()
-        );
+                quantity.getText().toString().trim());
 
         double p = Double.parseDouble(
-            price.getText().toString().trim()
-        );
+                price.getText().toString().trim());
 
         if (q <= 0 || p <= 0) {
             throw new IllegalArgumentException();
@@ -249,11 +232,10 @@ public class PurchaseActivity extends Activity {
 
     void calculateTotal() {
         try {
-            total.setText(String.format(
-                Locale.US,
-                "کۆی کڕین: %.2f",
-                getTotal()
-            ));
+            total.setText(
+                    "کۆی کڕین: " +
+                    StoreData.currency(getTotal()));
+
         } catch (Exception e) {
             message("ژمارە و نرخ بە دروستی بنووسە");
         }
@@ -263,57 +245,70 @@ public class PurchaseActivity extends Activity {
 
         try {
             int q = Integer.parseInt(
-                quantity.getText().toString().trim()
-            );
+                    quantity.getText().toString().trim());
 
             double p = Double.parseDouble(
-                price.getText().toString().trim()
-            );
+                    price.getText().toString().trim());
 
             if (q <= 0 || p <= 0) {
                 message("زانیارییەکان هەڵەن");
                 return;
             }
 
-            JSONObject item = products.getJSONObject(
-                spinner.getSelectedItemPosition()
-            );
+            int position = spinner.getSelectedItemPosition();
 
+            JSONObject item = products.getJSONObject(position);
+
+            String productName = item.optString("name");
             int oldQty = item.optInt("qty", 0);
+            double purchaseTotal = q * p;
 
+            // نوێکردنەوەی کۆگا
             item.put("qty", oldQty + q);
             item.put("buy", p);
 
-            getSharedPreferences(
-                "ChalakData", MODE_PRIVATE
-            ).edit()
-                .putString("products", products.toString())
-                .apply();
+            StoreData.saveProducts(this, products);
+
+            // تۆمارکردنی مێژووی کڕین
+            JSONObject record = new JSONObject();
+
+            record.put("name", productName);
+            record.put("quantity", q);
+            record.put("unitPrice", p);
+            record.put("total", purchaseTotal);
+
+            record.put("date",
+                    new SimpleDateFormat(
+                            "yyyy/MM/dd - HH:mm",
+                            Locale.getDefault()
+                    ).format(new Date()));
+
+            purchases.put(record);
+
+            StoreData.savePurchases(this, purchases);
 
             new AlertDialog.Builder(this)
-                .setTitle("کڕین پاشەکەوت کرا")
-                .setMessage(
-                    "کاڵا: " + item.optString("name") +
-                    "\nژمارە: " + q +
-                    "\nکۆی نرخ: " + (q * p) +
-                    "\nکۆی نوێی کۆگا: " + (oldQty + q)
-                )
-                .setPositiveButton(
-                    "باشە",
-                    (d, w) -> finish()
-                )
-                .show();
+                    .setTitle("کڕین پاشەکەوت کرا")
+                    .setMessage(
+                            "کاڵا: " + productName +
+                            "\nژمارە: " + q +
+                            "\nنرخی یەک دانە: " + StoreData.currency(p) +
+                            "\nکۆی کڕین: " + StoreData.currency(purchaseTotal) +
+                            "\nکۆی نوێی کۆگا: " + (oldQty + q)
+                    )
+                    .setPositiveButton("باشە", (d, w) -> finish())
+                    .show();
 
         } catch (Exception e) {
-            message("تکایە زانیارییەکان پڕ بکەرەوە");
+            message("تکایە زانیارییەکان پڕ بکەرەوە و دووبارە هەوڵ بدەرەوە");
         }
     }
 
     void message(String value) {
         Toast.makeText(
-            this,
-            value,
-            Toast.LENGTH_LONG
+                this,
+                value,
+                Toast.LENGTH_LONG
         ).show();
     }
 }

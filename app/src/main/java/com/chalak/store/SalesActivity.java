@@ -10,8 +10,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -24,13 +26,16 @@ public class SalesActivity extends Activity {
 
     LinearLayout main;
     JSONArray products;
+
     Spinner spinner;
     TextView totalText, stockText, priceText;
     EditText quantityInput;
 
     JSONObject selectedProduct;
+
     double total = 0;
     double unitPrice = 0;
+    double unitCost = 0;
     int quantity = 0;
 
     GradientDrawable shape(int color) {
@@ -61,14 +66,8 @@ public class SalesActivity extends Activity {
     }
 
     void loadProducts() {
-        try {
-            String data = getSharedPreferences(
-                "ChalakData", MODE_PRIVATE
-            ).getString("products", "[]");
-
-            products = new JSONArray(data);
-
-        } catch(Exception e) {
+        products = StoreData.getProducts(this);
+        if (products == null) {
             products = new JSONArray();
         }
     }
@@ -101,7 +100,7 @@ public class SalesActivity extends Activity {
 
         String[] names = new String[products.length()];
 
-        for(int i=0;i<products.length();i++) {
+        for(int i=0; i<products.length(); i++) {
             JSONObject p = products.optJSONObject(i);
             names[i] = p == null ? "کاڵا" :
                 p.optString("name","کاڵا");
@@ -148,6 +147,7 @@ public class SalesActivity extends Activity {
         main.addView(quantityInput);
 
         Button calculate = button("هەژمارکردنی کۆی پارە");
+
         LinearLayout.LayoutParams bp =
             new LinearLayout.LayoutParams(-1,60);
         bp.topMargin = 25;
@@ -159,12 +159,14 @@ public class SalesActivity extends Activity {
         main.addView(totalText);
 
         Button confirm = button("پشتڕاستکردنەوەی فرۆشتن");
+
         LinearLayout.LayoutParams cp =
             new LinearLayout.LayoutParams(-1,60);
         main.addView(confirm,cp);
 
         spinner.setOnItemSelectedListener(
             new AdapterView.OnItemSelectedListener() {
+
                 public void onNothingSelected(AdapterView<?> p) {}
 
                 public void onItemSelected(
@@ -204,6 +206,7 @@ public class SalesActivity extends Activity {
     }
 
     void updateProductInfo(int position) {
+
         if(products.length() == 0) {
             stockText.setText("بڕی بەردەست: 0");
             priceText.setText("نرخی تاکە: 0");
@@ -285,27 +288,33 @@ public class SalesActivity extends Activity {
         try {
             int available = selectedProduct.optInt("qty");
 
-            if(quantity > available) {
+            if(quantity <= 0 || quantity > available) {
                 message("کاڵای بەردەست بەس نییە");
                 return;
             }
 
+            // تێچووی تاکە و کۆی تێچوو
+            unitCost = selectedProduct.optDouble("buy", 0);
+            double totalCost = unitCost * quantity;
+
             int newStock = available - quantity;
 
+            // پاشەکەوتکردنی بڕی نوێی کۆگا
             selectedProduct.put("qty",newStock);
 
-            String productData = products.toString();
+            boolean productSaved =
+                StoreData.saveProducts(this, products);
 
-            JSONArray sales;
+            if(!productSaved) {
+                selectedProduct.put("qty",available);
+                message("هەڵە لە پاشەکەوتکردنی کۆگا");
+                return;
+            }
 
-            try {
-                String oldSales = getSharedPreferences(
-                    "ChalakSales",MODE_PRIVATE
-                ).getString("items","[]");
+            // تۆمارکردنی فرۆشتن
+            JSONArray sales = StoreData.getSales(this);
 
-                sales = new JSONArray(oldSales);
-
-            } catch(Exception e) {
+            if(sales == null) {
                 sales = new JSONArray();
             }
 
@@ -318,6 +327,10 @@ public class SalesActivity extends Activity {
             sale.put("unitPrice",unitPrice);
             sale.put("total",total);
 
+            // زانیاری تێچوو بۆ ڕاپۆرتی قازانج
+            sale.put("unitCost",unitCost);
+            sale.put("cost",totalCost);
+
             sale.put("date",
                 new SimpleDateFormat(
                     "yyyy-MM-dd HH:mm",
@@ -327,25 +340,15 @@ public class SalesActivity extends Activity {
 
             sales.put(sale);
 
-            boolean saved = getSharedPreferences(
-                "ChalakData",MODE_PRIVATE
-            ).edit().putString(
-                "products",productData
-            ).commit();
-
-            if(!saved) {
-                message("هەڵە لە پاشەکەوتکردنی کۆگا");
-                return;
-            }
-
-            boolean salesSaved = getSharedPreferences(
-                "ChalakSales",MODE_PRIVATE
-            ).edit().putString(
-                "items",sales.toString()
-            ).commit();
+            boolean salesSaved =
+                StoreData.saveSales(this, sales);
 
             if(!salesSaved) {
-                message("فرۆشتن تۆمار نەکرا، تکایە پشکنین بکە");
+                // گەڕاندنەوەی بڕی کۆگا ئەگەر فرۆشتن پاشەکەوت نەبوو
+                selectedProduct.put("qty",available);
+                StoreData.saveProducts(this, products);
+
+                message("فرۆشتن تۆمار نەکرا؛ کۆگا گەڕێندرایەوە");
                 return;
             }
 
@@ -355,7 +358,8 @@ public class SalesActivity extends Activity {
                     "کاڵا: " + selectedProduct.optString("name") +
                     "\nژمارە: " + quantity +
                     "\nنرخی تاکە: " + unitPrice +
-                    "\nکۆی پارە: " + total +
+                    "\nکۆی فرۆشتن: " + total +
+                    "\nکۆی تێچوو: " + totalCost +
                     "\nبڕی ماوە لە کۆگا: " + newStock
                 )
                 .setPositiveButton("باشە",(d,w)->{
